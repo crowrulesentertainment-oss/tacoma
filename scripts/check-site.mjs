@@ -36,14 +36,16 @@ const idPattern = /\b(?:id|name)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
 
 for (const file of htmlFiles) {
   const source = fs.readFileSync(file, "utf8");
+  // Inspect HTML markup only. Scanning raw source also matches JavaScript properties such as video.src= and can report false broken links.
+  const markup = source.replace(/(<script\\b[^>]*>)[\\s\\S]*?(<\\/script\\s*>)/gi, "$1$2").replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi, "");
   const ids = new Set();
   let match;
-  while ((match = idPattern.exec(source))) {
+  while ((match = idPattern.exec(markup))) {
     const id = (match[1] ?? match[2] ?? match[3] ?? "").trim();
     if (id) ids.add(id);
   }
   attrPattern.lastIndex = 0;
-  while ((match = attrPattern.exec(source))) {
+  while ((match = attrPattern.exec(markup))) {
     let raw = (match[1] ?? match[2] ?? match[3] ?? "").trim().replaceAll("&amp;", "&");
     if (!raw || /^(?:#|\/\/|[a-z][a-z0-9+.-]*:)/i.test(raw)) continue;
     let decoded;
